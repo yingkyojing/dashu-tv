@@ -1,0 +1,40 @@
+大叔TV（dashu-tv）— NOTICE
+=========================
+
+本软件是「修狗TV（xiugou-tv）」的修改版本，遵循 GNU General Public License
+version 3（GPL-3.0）发布。
+
+上游项目
+--------
+  名称：修狗TV（xiugou-tv）
+  作者：qfw66 及贡献者
+  源码：https://github.com/qfw66/xiugou-tv
+  许可：GPL-3.0
+
+本修改版
+--------
+  名称：大叔TV（dashu-tv）
+  版本：0.1.0
+  修改内容：
+    1. 品牌替换：窗口标题、产品名、程序名（dashu_tv.exe）、图标、安装器
+       （安装目录 / 开始菜单 / 桌面快捷方式）、`关于` 页、启动日志、User-Agent、
+       Emby 客户端标识、数据目录名（%APPDATA%/DashuTV）等改为大叔TV。
+    2. 新增电视模式（lib/ui/tv/tv_mode.dart）：遥控器与手柄键位归一、10-foot
+       字号倍率、启动全屏、光标自动隐藏；通过 `--tv` 或
+       `--dart-define=DASHU_TV_MODE=true` 启用。
+    3. 关闭对上游发布源的检查更新（UpdateService 直接返回「已是最新」），
+       避免把用户引导到上游安装包。
+    4. 版本号改为 0.1.0，`关于` 页保留上游署名与作者信息。
+
+  未修改：解析层（companion）、安卓桥接层（android-bridge）、构建期工具
+  （tools）的内部常量与文件名保持上游原样，以保证 spider 插件兼容。
+
+许可与源码
+----------
+  本软件整体按 GPL-3.0 发布，许可证全文见 LICENSE。
+  按 GPL-3.0 第 6 条，本修改版对应的完整源码随发布提供；上游源码见上方链接。
+
+第三方组件
+----------
+  Java、Node.js、Python、PHP、libmpv/media_kit、unidbg、dex2jar、libudfread、
+  MDK SDK 等组件的来源与许可，见 THIRD_PARTY_LICENSES.md 与随包 licenses/ 目录。
