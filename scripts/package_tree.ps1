@@ -1,4 +1,4 @@
-# Shared, path-only selection for Windows release packaging. Dot-source this file.
+﻿# Shared, path-only selection for Windows release packaging. Dot-source this file.
 # Only the selected files are ever opened/copied; excluded directories are not traversed.
 
 function Assert-PackagePathIsNotLinked([string]$Path) {
@@ -31,7 +31,8 @@ function Get-PackageRequiredEntries {
         'data/flutter_assets/AssetManifest.bin', 'data/flutter_assets/FontManifest.json',
         'data/flutter_assets/fonts/MaterialIcons-Regular.otf', 'data/flutter_assets/NOTICES.Z',
         'runtime/jre/bin/java.exe', 'runtime/jre/bin/server/jvm.dll', 'runtime/jre/lib/modules',
-        'runtime/jre/legal/java.base/LICENSE', 'runtime/jre/legal/java.base/COPYRIGHT',
+        'runtime/jre/legal/java.base/LICENSE',
+        'danmu/danmu-server.cjs', 'danmu/node.exe',
         'companion/dist/companion-service.jar', 'companion/dist/pyshell/runner.py',
         'companion/dist/pyruntime/python.exe', 'companion/dist/pyruntime/LICENSE.txt',
         'companion/dist/noderuntime/node.exe', 'companion/dist/noderuntime/LICENSE',
@@ -63,7 +64,7 @@ function Get-PackagePathDisposition([string]$RelativePath, [bool]$IsDirectory) {
     $license = '(LICENSES?|LICENCE|COPYING|COPYRIGHT|NOTICE|THIRD[_-]PARTY[_-]NOTICES)([._-][^/]+)?'
     if ($IsDirectory) {
         if ($RelativePath -ieq 'companion/dist/udf') { return 'Include' }
-        if ($RelativePath -match '^(data|data/flutter_assets(/.*)?|companion|companion/dist|runtime|runtime/jre)$') { return 'Include' }
+        if ($RelativePath -match '^(data|data/flutter_assets(/.*)?|companion|companion/dist|runtime|runtime/jre|danmu)$') { return 'Include' }
         if ($RelativePath -match '^companion/dist/(lib-unidbg|noderuntime|phpruntime|pyshell|pyruntime)(/.*)?$') { return 'Include' }
         if ($RelativePath -match '^runtime/jre/(bin|conf|legal|lib)(/.*)?$') { return 'Include' }
         if ($RelativePath -match '^(licenses|legal)(/.*)?$') { return 'Include' }
@@ -73,6 +74,7 @@ function Get-PackagePathDisposition([string]$RelativePath, [bool]$IsDirectory) {
         if ($RelativePath -match '^data/(app\.so|icudtl\.dat|flutter_assets/.+)$') { return 'Include' }
         if ($RelativePath -match '^companion/dist/[^/]+\.jar$' -or $RelativePath -match "^companion/dist/$license$") { return 'Include' }
         if ($RelativePath -match '^companion/dist/(lib-unidbg|noderuntime|phpruntime|pyshell|pyruntime)/.+$') { return 'Include' }
+        if ($RelativePath -match '^danmu/.+$') { return 'Include' }
         if ($RelativePath -match '^runtime/jre/(release|(bin|conf|legal|lib)/.+)$' -or $RelativePath -match "^runtime/jre/$license$") { return 'Include' }
         if ($RelativePath -match '^(licenses|legal)/.+$') { return 'Include' }
     }

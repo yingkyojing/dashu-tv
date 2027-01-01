@@ -57,8 +57,9 @@ $runtimeFiles = @(
     'companion/dist/pyruntime/Lib/site-packages/pkg/cache.py', 'companion/dist/pyruntime/Lib/site-packages/pkg/only_bytecode.pyc',
     'companion/dist/pyruntime/Lib/site-packages/pkg/cacert.pem', 'companion/dist/pyruntime/Lib/site-packages/pkg-1.dist-info/licenses/LICENSE',
     'runtime/jre/bin/java.exe', 'runtime/jre/bin/server/jvm.dll', 'runtime/jre/lib/modules', 'runtime/jre/lib/security/cacerts',
-    'runtime/jre/conf/security/java.security', 'runtime/jre/legal/java.base/LICENSE', 'runtime/jre/legal/java.base/COPYRIGHT',
-    'runtime/jre/legal/java.base/third-party.md', 'runtime/jre/release', 'LICENSE.txt', 'licenses/mpv/COPYING'
+    'runtime/jre/conf/security/java.security', 'runtime/jre/legal/java.base/LICENSE',
+    'runtime/jre/legal/java.base/third-party.md', 'runtime/jre/release', 'LICENSE.txt', 'licenses/mpv/COPYING',
+    'danmu/danmu-server.cjs', 'danmu/node.exe'
 )
 foreach ($rel in $runtimeFiles) { Write-Fixture $source $rel }
 $generatedFiles = @(
