@@ -192,6 +192,8 @@ Write-Host "======================================================" -ForegroundC
 function Get-NormalizedVersion([string]$Raw) {
     if (-not $Raw) { return "" }
     $v = $Raw.Trim() -replace '[, ]+', '.'
+    # pubspec 使用 x.y.z+build；Windows 文件资源可能保留完整构建号。发布门禁只比较三段式版本。
+    $v = ($v -split '[-+]', 2)[0]
     while (($v.Split('.').Count -gt 3) -and $v.EndsWith('.0')) { $v = $v.Substring(0, $v.Length - 2) }
     return $v
 }

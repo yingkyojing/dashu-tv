@@ -18,6 +18,7 @@ app.*.map.json
 /jre/
 /companion/dist/
 /companion/runtime/
+/companion/udf-build/
 *.class
 
 # 研发文档不入库；仅保留根 README 和许可证 / 版权说明
