@@ -82,7 +82,7 @@ flutter build windows --release --dart-define=DASHU_TV_MODE=true
 ## 与上游的关系
 
 - 上游项目：**修狗TV** — <https://github.com/qfw66/xiugou-tv>（GPL-3.0）。
-- 本仓库是它的修改版：品牌、图标、窗口标题、安装器、`关于` 页、启动日志、User-Agent 等改为大叔TV；新增电视模式；关闭对上游发布源的检查更新，避免把用户引导到上游安装包。
+- 本仓库是它的修改版：品牌、图标、窗口标题、安装器、`关于` 页、启动日志、User-Agent 等改为大叔TV；新增电视模式；更新检查指向大叔TV 自己的 GitHub Releases，并要求发布包附带 SHA256SUMS。
 - `android-bridge`、`companion`、`tools` 目录及其内部常量（方法通道名、脚本侧环境变量、解析层文件名）保持上游原样，不随品牌改名，以免破坏解析层与安卓桥接。
 - 上游的产品形态与交互参考了 FongMi 系列（<https://github.com/FongMi/TV>）与 TVBox / CatVod 生态，解析层遵循 CatVod spider 契约。
 

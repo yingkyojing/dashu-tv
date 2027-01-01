@@ -7,13 +7,13 @@ import 'update_manifest.dart';
 import 'update_mirrors.dart';
 import 'update_preferences.dart';
 
-/// 官方更新源（公开仓库，Releases API 无需鉴权）。
+/// 大叔TV 官方更新源（公开仓库，Releases API 无需鉴权）。
 const String officialUpdateSourceUrl =
-    'https://api.github.com/repos/qfw66/xiugou-tv/releases/latest';
+    'https://api.github.com/repos/yingkyojing/dashu-tv/releases/latest';
 
 /// 发布页（无安装版资产 / 便携版时引导用户手动下载）。
 const String releasePageUrl =
-    'https://github.com/qfw66/xiugou-tv/releases/latest';
+    'https://github.com/yingkyojing/dashu-tv/releases/latest';
 
 enum UpdateCheckStatus {
   upToDate,
@@ -88,9 +88,10 @@ class UpdateService {
   final UpdateClient _client;
   final UpdateCacheStore _cache;
 
-  /// 大叔TV 不接入上游发布源：避免把用户引导到上游安装包，
-  /// 检查更新一律按「已是最新」返回（设置页的更新入口仍然可见）。
-  static final bool _updateCheckEnabled = false;
+  /// 使用大叔TV 自己的 GitHub Releases 检查更新。
+  /// 如需临时关闭，可通过构建参数 DASHU_UPDATE_ENABLED=false 注入。
+  static const bool _updateCheckEnabled =
+      bool.fromEnvironment('DASHU_UPDATE_ENABLED', defaultValue: true);
 
   UpdateService({UpdateClient? client, UpdateCacheStore? cache})
       : _client = client ?? UpdateClient(),
