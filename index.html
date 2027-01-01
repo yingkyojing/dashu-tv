@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大叔TV - Windows 大屏影视聚合播放器</title>
+  <meta name="description" content="大叔TV 是面向 Windows 客厅大屏、遥控器与手柄操作的影视聚合播放器，支持片库检索、多线路播放、弹幕、断点续播和本地数据保存。">
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-soft: #0d1424;
+      --card: rgba(255, 255, 255, .055);
+      --card-strong: rgba(255, 255, 255, .085);
+      --line: rgba(255, 255, 255, .10);
+      --text: #f4f7ff;
+      --muted: #aeb9cf;
+      --accent: #6ea8fe;
+      --accent-2: #9b7cff;
+      --accent-3: #42d6c8;
+      --danger: #ff8a8a;
+      --radius: 22px;
+      --shadow: 0 24px 80px rgba(0, 0, 0, .38);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% -8%, rgba(110, 168, 254, .24), transparent 34rem),
+        radial-gradient(circle at 88% 4%, rgba(155, 124, 255, .20), transparent 32rem),
+        linear-gradient(180deg, #080d19 0%, var(--bg) 42%, #060912 100%);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button { font: inherit; }
+
+    .container { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .section { padding: 88px 0; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: #a9c6ff; font-size: 14px; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; margin-bottom: 14px;
+    }
+    .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--accent-3); box-shadow: 0 0 18px var(--accent-3); }
+    h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.22; margin: 0 0 16px; letter-spacing: -.02em; }
+    .section-lead { color: var(--muted); font-size: 17px; max-width: 760px; margin: 0; }
+
+    .header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      backdrop-filter: blur(18px);
+      background: rgba(7, 11, 20, .72);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .nav { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 19px; letter-spacing: .02em; }
+    .brand img { width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 8px 24px rgba(83, 126, 255, .32); }
+    .nav-links { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 15px; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+    .menu-btn { display: none; width: 42px; height: 42px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; cursor: pointer; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 48px; padding: 0 22px; border-radius: 15px; font-weight: 800; font-size: 15px;
+      border: 1px solid transparent; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      color: #07101f;
+      background: linear-gradient(135deg, #8db9ff 0%, #7b9cff 48%, #b59cff 100%);
+      box-shadow: 0 14px 34px rgba(103, 139, 255, .30);
+    }
+    .btn-primary:hover { box-shadow: 0 18px 44px rgba(103, 139, 255, .42); }
+    .btn-ghost { color: var(--text); background: var(--card); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--card-strong); border-color: rgba(255,255,255,.18); }
+    .btn-sm { min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; }
+
+    .hero { padding: 156px 0 82px; position: relative; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 58px; align-items: center; }
+    .version-pill {
+      display: inline-flex; align-items: center; gap: 9px; padding: 8px 13px; border-radius: 999px;
+      color: #cdddff; background: rgba(110, 168, 254, .10); border: 1px solid rgba(110, 168, 254, .22);
+      font-size: 13px; font-weight: 700; margin-bottom: 22px;
+    }
+    .version-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-3); box-shadow: 0 0 14px var(--accent-3); }
+    h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.08; letter-spacing: -.045em; margin: 0 0 22px; }
+    .gradient-text {
+      background: linear-gradient(100deg, #9dc4ff 0%, #c4b0ff 48%, #75e4d9 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-desc { color: var(--muted); font-size: 18px; max-width: 620px; margin: 0 0 32px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 34px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .meta-chip {
+      padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
+      color: #c6d0e3; background: rgba(255,255,255,.035); font-size: 13px;
+    }
+
+    .hero-visual { position: relative; min-height: 430px; }
+    .app-card {
+      position: relative; z-index: 2; border-radius: 30px; padding: 28px;
+      background: linear-gradient(145deg, rgba(20, 30, 54, .92), rgba(10, 15, 29, .94));
+      border: 1px solid rgba(255,255,255,.12); box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .app-card::before {
+      content: ""; position: absolute; inset: -120px -80px auto auto; width: 280px; height: 280px;
+      background: radial-gradient(circle, rgba(123,156,255,.35), transparent 68%); pointer-events: none;
+    }
+    .window-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+    .window-bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a4560; }
+    .window-bar i:first-child { background: #ff6b6b; }
+    .window-bar i:nth-child(2) { background: #ffd166; }
+    .window-bar i:nth-child(3) { background: #42d6c8; }
+    .window-title { margin-left: 10px; color: #8794ad; font-size: 13px; }
+    .fake-hero {
+      border-radius: 20px; min-height: 245px; padding: 28px; position: relative; overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(110,168,254,.22), rgba(155,124,255,.12)),
+        radial-gradient(circle at 72% 28%, rgba(255,255,255,.22), transparent 30%),
+        linear-gradient(135deg, #172441, #101728);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .fake-hero .tag { color: #a9c6ff; font-size: 13px; font-weight: 800; }
+    .fake-hero h3 { font-size: 30px; line-height: 1.25; margin: 10px 0 12px; }
+    .fake-hero p { color: #c1cbe0; margin: 0; max-width: 390px; font-size: 14px; }
+    .fake-progress { display: flex; gap: 7px; margin-top: 24px; }
+    .fake-progress span { height: 5px; width: 34px; border-radius: 99px; background: rgba(255,255,255,.18); }
+    .fake-progress span.active { width: 72px; background: #8db9ff; }
+    .continue-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+    .continue-item { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08); }
+    .poster { width: 46px; height: 64px; border-radius: 10px; background: linear-gradient(145deg, #5c7cfa, #9b7cff); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); flex: 0 0 auto; }
+    .continue-item:nth-child(2) .poster { background: linear-gradient(145deg, #2dd4bf, #3b82f6); }
+    .continue-item b { display: block; font-size: 14px; }
+    .continue-item small { color: #8f9bb3; }
+    .float-badge {
+      position: absolute; z-index: 3; right: -18px; bottom: 34px; padding: 14px 17px; border-radius: 18px;
+      background: rgba(13, 20, 36, .88); border: 1px solid rgba(255,255,255,.13); box-shadow: var(--shadow);
+      backdrop-filter: blur(14px); font-size: 13px; color: #cdd7eb;
+    }
+    .float-badge strong { display: block; color: #fff; font-size: 15px; }
+    .float-badge .ok { color: var(--accent-3); }
+
+    .notice {
+      margin-top: 26px; padding: 18px 20px; border-radius: 18px;
+      border: 1px solid rgba(255, 209, 102, .22); background: rgba(255, 209, 102, .08);
+      color: #f2dfae; font-size: 14px;
+    }
+
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 46px; }
+    .feature-card {
+      padding: 26px; border-radius: var(--radius); background: var(--card);
+      border: 1px solid var(--line); transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .feature-card:hover { transform: translateY(-4px); border-color: rgba(110,168,254,.32); background: rgba(255,255,255,.075); }
+    .feature-icon {
+      width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 18px;
+      color: #bcd3ff; background: linear-gradient(145deg, rgba(110,168,254,.20), rgba(155,124,255,.16));
+      border: 1px solid rgba(110,168,254,.20); font-weight: 900; font-size: 20px;
+    }
+    .feature-card h3 { margin: 0 0 9px; font-size: 19px; }
+    .feature-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; counter-reset: step; }
+    .step-card { position: relative; padding: 28px 24px 24px; border-radius: var(--radius); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.035)); border: 1px solid var(--line); }
+    .step-num { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; font-weight: 900; color: #08111f; background: linear-gradient(135deg, #9dc4ff, #b59cff); margin-bottom: 18px; }
+    .step-card h3 { margin: 0 0 8px; font-size: 18px; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+    .faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: 48px; align-items: start; }
+    .faq-list { display: grid; gap: 12px; }
+    details {
+      border: 1px solid var(--line); border-radius: 17px; background: var(--card); padding: 18px 20px;
+    }
+    summary { cursor: pointer; font-weight: 800; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; }
+    details[open] summary::after { content: "−"; }
+    details p { color: var(--muted); margin: 13px 0 0; font-size: 14.5px; }
+
+    .download-band {
+      border-radius: 30px; padding: 54px; position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 18%, rgba(155,124,255,.34), transparent 28rem),
+        linear-gradient(135deg, #12203d, #17132e 58%, #0d2426);
+      border: 1px solid rgba(255,255,255,.13); box-shadow: var(--shadow);
+      display: grid; grid-template-columns: 1.2fr .8fr; gap: 36px; align-items: center;
+    }
+    .download-band h2 { margin-bottom: 12px; }
+    .download-band p { color: #c4cde0; margin: 0 0 26px; }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 13px; }
+    .checksum { margin-top: 22px; color: #93a1ba; font-size: 12.5px; word-break: break-all; }
+    .download-art { justify-self: end; width: min(280px, 100%); text-align: center; }
+    .download-art img { width: 132px; margin: 0 auto 18px; border-radius: 30px; box-shadow: 0 22px 60px rgba(0,0,0,.42); }
+    .download-art .version { display: inline-block; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); color: #dce6ff; font-weight: 800; font-size: 13px; }
+
+    footer { border-top: 1px solid rgba(255,255,255,.08); padding: 38px 0 46px; color: #8794ad; font-size: 14px; }
+    .footer-grid { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center; }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--text); }
+    .license-note { margin-top: 18px; font-size: 12.5px; color: #68758d; }
+
+    .mobile-menu { display: none; position: absolute; top: 68px; left: 0; right: 0; padding: 14px 20px 20px; background: rgba(7,11,20,.97); border-bottom: 1px solid var(--line); }
+    .mobile-menu.open { display: grid; gap: 14px; }
+    .mobile-menu a { color: var(--muted); }
+
+    @media (max-width: 920px) {
+      .hero-grid, .faq-wrap, .download-band { grid-template-columns: 1fr; }
+      .hero-visual { min-height: auto; margin-top: 20px; }
+      .features-grid, .steps { grid-template-columns: repeat(2, 1fr); }
+      .download-art { justify-self: start; text-align: left; }
+      .download-art img { margin-left: 0; }
+    }
+    @media (max-width: 680px) {
+      .container { width: min(100% - 28px, 1120px); }
+      .section { padding: 64px 0; }
+      .nav-links, .nav-actions .btn-ghost { display: none; }
+      .menu-btn { display: block; }
+      .features-grid, .steps { grid-template-columns: 1fr; }
+      .download-band { padding: 34px 24px; border-radius: 24px; }
+      .hero { padding-top: 124px; }
+      .float-badge { right: 8px; bottom: 18px; }
+      .hero-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="大叔TV首页">
+        <img src="assets/app-icon.png" alt="大叔TV图标">
+        <span>大叔TV</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#guide">使用</a>
+        <a href="#faq">常见问题</a>
+        <a href="#download">下载</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/yingkyojing/dashu-tv" target="_blank" rel="noopener">GitHub 源码</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/yingkyojing/dashu-tv/releases/download/v0.2.4/dashu-tv-windows-x64-v0.2.4-setup.exe">下载 v0.2.4</a>
+        <button class="menu-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false">☰</button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="#features">功能</a>
+      <a href="#guide">使用</a>
+      <a href="#faq">常见问题</a>
+      <a href="#download">下载</a>
+      <a href="https://github.com/yingkyojing/dashu-tv" target="_blank" rel="noopener">GitHub 源码</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="version-pill"><span class="dot"></span>Windows x64 · v0.2.4 已发布</div>
+          <h1>把客厅变成<br><span class="gradient-text">你的大屏影院</span></h1>
+          <p class="hero-desc">大叔TV 是面向 Windows 电脑、电视盒子与客厅大屏的影视聚合播放器。支持遥控器、手柄和键盘操作，保留片库检索、多线路播放、弹幕、网盘线路与本地观看记录。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/yingkyojing/dashu-tv/releases/download/v0.2.4/dashu-tv-windows-x64-v0.2.4-setup.exe">下载 Windows 安装包</a>
+            <a class="btn btn-ghost" href="https://github.com/yingkyojing/dashu-tv/releases/tag/v0.2.4" target="_blank" rel="noopener">查看发布说明</a>
+          </div>
+          <div class="hero-meta">
+            <span class="meta-chip">免费使用 · 无会员体系</span>
+            <span class="meta-chip">本地数据保存在本机</span>
+            <span class="meta-chip">GPL-3.0 开源</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="app-card">
+            <div class="window-bar">
+              <i></i><i></i><i></i>
+              <span class="window-title">大叔TV</span>
+            </div>
+            <div class="fake-hero">
+              <div class="tag">今日焦点</div>
+              <h3>大屏选片，<br>坐下即看</h3>
+              <p>搜索、详情、选集、线路切换与播放设置集中在同一套大屏交互中。</p>
+              <div class="fake-progress"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="continue-row">
+              <div class="continue-item">
+                <div class="poster"></div>
+                <div><b>继续观看</b><small>自动记录播放进度</small></div>
+              </div>
+              <div class="continue-item">
+                <div class="poster"></div>
+                <div><b>收藏与历史</b><small>数据保存在本地目录</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="float-badge">
+            <strong>遥控器 / 手柄</strong>
+            <span class="ok">OK 确认 · 返回 · 切集</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="notice">
+          大叔TV 本身不提供影视资源、片源或会员内容。使用前需要自行导入合法的配置、站点或播放源；请遵守当地法律法规与版权要求。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="eyebrow">Features</div>
+        <h2>为客厅大屏和长时间观看设计</h2>
+        <p class="section-lead">从选片、播放到弹幕和进度恢复，重点优化远距离操作、焦点移动和播放连续性。</p>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">屏</div>
+            <h3>10 英尺大屏交互</h3>
+            <p>大字号、清晰焦点和简化层级，适合电视、客厅主机、遥控器与手柄操作。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">搜</div>
+            <h3>片库检索与详情</h3>
+            <p>支持搜索、分类筛选、影片详情、剧集选择、线路切换和相关推荐。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">线</div>
+            <h3>多线路与网盘播放</h3>
+            <p>保留多站点、多播放线路和网盘相关能力，可按当前网络与可用性切换。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">弹</div>
+            <h3>弹幕与播放设置</h3>
+            <p>支持弹幕显示行数、速度、透明度等调整，并可配置跳过片头片尾等播放偏好。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">续</div>
+            <h3>断点续播与历史</h3>
+            <p>自动保存播放进度、观看历史和收藏，下次打开可从上次位置继续。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">私</div>
+            <h3>本地数据与备份</h3>
+            <p>观看记录、收藏、源配置和窗口设置保存在本机数据目录，支持备份与迁移。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guide" style="padding-top: 20px;">
+      <div class="container">
+        <div class="eyebrow">Getting started</div>
+        <h2>三步开始使用</h2>
+        <p class="section-lead">安装包为 Windows x64 版本，安装后可按大屏提示导入自己的配置源。</p>
+        <div class="steps">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h3>下载并安装</h3>
+            <p>下载 v0.2.4 安装包，按向导完成安装；也可选择便携数据目录使用。</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h3>导入配置或源</h3>
+            <p>在应用内导入你拥有使用权的配置、站点或播放源，软件不内置盗版资源。</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h3>选择影片播放</h3>
+            <p>使用遥控器、手柄、键盘或鼠标选片，播放进度和个人设置会自动保存在本机。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" style="padding-top: 20px;">
+      <div class="container faq-wrap">
+        <div>
+          <div class="eyebrow">FAQ</div>
+          <h2>常见问题</h2>
+          <p class="section-lead">关于收费、内容来源、数据保存和升级覆盖。</p>
+        </div>
+        <div class="faq-list">
+          <details open>
+            <summary>大叔TV 收费吗？有会员吗？</summary>
+            <p>大叔TV 本身免费使用，没有会员体系。软件不提供影视内容，也不代替任何视频平台的会员服务。</p>
+          </details>
+          <details>
+            <summary>为什么打开后没有影片？</summary>
+            <p>大叔TV 是播放与聚合客户端，不内置影视资源。需要自行导入合法可用的配置、站点或播放源；如果源失效，需要更新配置或切换线路。</p>
+          </details>
+          <details>
+            <summary>我的观看记录和设置保存在哪里？</summary>
+            <p>默认保存在安装目录下的 <code>user_data</code>；当安装目录不可写或沿用旧版数据时，可能位于 <code>%APPDATA%\DashuTV</code>。安装包不会把开发者本机的历史、收藏、凭据或配置打进安装程序。</p>
+          </details>
+          <details>
+            <summary>覆盖安装会丢失设置吗？</summary>
+            <p>升级到同一安装目录时，已有 <code>user_data</code> 通常会保留。若要彻底重置，建议先通过应用内备份功能导出数据，再手动清理数据目录。</p>
+          </details>
+          <details>
+            <summary>支持哪些系统？</summary>
+            <p>当前发布包面向 Windows 10/11 x64。其他平台是否支持以实际发布说明和源码构建情况为准。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download" style="padding-top: 20px;">
+      <div class="container">
+        <div class="download-band">
+          <div>
+            <div class="eyebrow">Download</div>
+            <h2>立即下载大叔TV v0.2.4</h2>
+            <p>Windows x64 安装包，约 184.31 MiB。发布页同时提供版本说明与源码入口。</p>
+            <div class="download-actions">
+              <a class="btn btn-primary" href="https://github.com/yingkyojing/dashu-tv/releases/download/v0.2.4/dashu-tv-windows-x64-v0.2.4-setup.exe">直接下载安装包</a>
+              <a class="btn btn-ghost" href="https://github.com/yingkyojing/dashu-tv/releases/tag/v0.2.4" target="_blank" rel="noopener">Release 页面</a>
+            </div>
+            <div class="checksum">SHA256：6E1091ED22823A4DEFF31B4B23EDA0F5B3A61FED5F0E707E29E63000E87F26D3</div>
+          </div>
+          <div class="download-art">
+            <img src="assets/app-icon.png" alt="大叔TV应用图标">
+            <span class="version">v0.2.4+15</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>© 2027 大叔TV · 基于 GPL-3.0 开源项目修改</div>
+        <div class="footer-links">
+          <a href="https://github.com/yingkyojing/dashu-tv" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href="https://github.com/yingkyojing/dashu-tv/releases" target="_blank" rel="noopener">所有版本</a>
+          <a href="https://github.com/yingkyojing/dashu-tv/issues" target="_blank" rel="noopener">问题反馈</a>
+        </div>
+      </div>
+      <div class="license-note">本项目保留上游开源许可、版权与署名信息。软件仅用于合法的个人学习与播放管理，不提供或鼓励侵权资源。</div>
+    </div>
+  </footer>
+
+  <script>
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    menuBtn.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  </script>
+</body>
+</html>
