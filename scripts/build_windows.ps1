@@ -18,7 +18,7 @@
 .PARAMETER AllowMachineInstallCoexistence
     允许门禁以 /CURRENTUSER 在临时目录测试；现有 HKLM 安装必须保持指纹不变，已有 HKCU 安装仍拒绝。
 .PARAMETER BuildConfigFile
-    客户端编译配置路径。测试包和正式包同样要求 TMDB、弹幕和共享片段均已配置。
+    客户端编译配置路径。测试包和正式包要求 TMDB 主 Key 已配置；弹幕等可选能力允许留空。
 #>
 
 param (
@@ -137,6 +137,48 @@ if (-not $FlutterCmd) {
     Write-Host ""
     Exit 1
 }
+
+# Companion Service 编译需要 javac。优先使用 JAVA_HOME；未配置时扫描常见 JDK 安装目录。
+$JavaHome = [Environment]::GetEnvironmentVariable('JAVA_HOME')
+$JavaCompiler = $null
+if (-not [string]::IsNullOrWhiteSpace($JavaHome)) {
+    $CandidateJavac = Join-Path $JavaHome 'bin\javac.exe'
+    if (Test-Path -LiteralPath $CandidateJavac -PathType Leaf) {
+        $JavaCompiler = $CandidateJavac
+    }
+}
+
+if (-not $JavaCompiler) {
+    $JdkRoots = @(
+        'D:\dev',
+        'C:\Program Files\Java',
+        'C:\Program Files\Eclipse Adoptium',
+        'C:\Program Files\Microsoft\jdk',
+        'C:\Program Files\Zulu',
+        'C:\Program Files\Amazon Corretto'
+    )
+    $JdkDirectories = @()
+    foreach ($jdkRoot in $JdkRoots) {
+        if (-not (Test-Path -LiteralPath $jdkRoot -PathType Container)) { continue }
+        $JdkDirectories += Get-ChildItem -LiteralPath $jdkRoot -Directory -ErrorAction SilentlyContinue
+        $JdkDirectories += Get-ChildItem -LiteralPath $jdkRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue }
+    }
+    $JavaCompiler = $JdkDirectories |
+        ForEach-Object { Join-Path $_.FullName 'bin\javac.exe' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
+    if ($JavaCompiler) {
+        $JavaHome = Split-Path -Parent (Split-Path -Parent $JavaCompiler)
+    }
+}
+
+if (-not $JavaCompiler) {
+    throw '未找到 JDK 的 javac.exe。请安装 JDK 21，或设置 JAVA_HOME 指向 JDK 根目录后重新构建。'
+}
+$env:JAVA_HOME = $JavaHome
+$env:Path = (Join-Path $JavaHome 'bin') + ';' + $env:Path
+Write-Host "  [+] Using JDK: $JavaHome" -ForegroundColor Green
 
 # 2. Dependency resolution
 Write-Host "[2/5] Resolving Flutter dependencies..." -ForegroundColor Yellow

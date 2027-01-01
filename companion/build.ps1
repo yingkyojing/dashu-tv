@@ -130,7 +130,13 @@ try {
             $jsonPkg = Join-Path $depDir 'org'
             if (Test-Path $jsonPkg) { Remove-Item -Recurse -Force $jsonPkg }
         }
-        Copy-Item -Path (Join-Path $depDir "*") -Destination $outDir -Recurse -Force
+        # 依赖中存在超过传统 MAX_PATH 的嵌套类路径（如 Truffle Temporal 生成类）。
+        # robocopy 会使用长路径 API；普通 Copy-Item 在系统未启用 LongPathsEnabled 时会失败。
+        $null = & robocopy.exe $depDir $outDir /E /IS /IT /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
+        $robocopyExitCode = $LASTEXITCODE
+        if ($robocopyExitCode -ge 8) {
+            throw "Failed to merge dependency $($lib.Name) with robocopy exit code $robocopyExitCode"
+        }
         $serviceDir = Join-Path $depDir "META-INF/services"
         if (Test-Path $serviceDir) {
             foreach ($serviceFile in (Get-ChildItem -Path $serviceDir -File)) {

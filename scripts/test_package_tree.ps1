@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Fixture-only packaging regression. Never builds, launches, installs, or uninstalls the app.
 .PARAMETER ScratchRoot
@@ -261,16 +261,21 @@ foreach ($rel in @('mdk/unlisted.dll', 'mdk.dll', 'ffmpeg-9.dll', 'Xiugou-MDK-SD
 $configFile = Join-Path $testRoot 'app.env'
 $aotFixture = Join-Path $testRoot 'app.so'
 $configRows = @('DASHU_TMDB_API_KEY=0123456789abcdef0123456789abcdef','DASHU_DANMAKU_URL="https://fixture.invalid/d"','DASHU_DANMAKU_TOKEN="dm#test"')
-foreach ($row in $configRows) {
-    [IO.File]::WriteAllLines($configFile, @($configRows -ne $row) + ($row.Split('=')[0] + '=""'))
-    Assert-Throws { Get-PackageClientConfig $configFile } $row.Split('=')[0]
-}
+[IO.File]::WriteAllLines($configFile, @($configRows[1], $configRows[2]))
+Assert-Throws { Get-PackageClientConfig $configFile } 'DASHU_TMDB_API_KEY'
+[IO.File]::WriteAllLines($configFile, @(
+    $configRows[0],
+    'DASHU_DANMAKU_URL=""',
+    'DASHU_DANMAKU_TOKEN=""'
+))
+$emptyDanmakuConfig = Get-PackageClientConfig $configFile
+Assert-True ($emptyDanmakuConfig.Count -eq 1 -and
+    !$emptyDanmakuConfig.ContainsKey('DASHU_DANMAKU_URL') -and
+    !$emptyDanmakuConfig.ContainsKey('DASHU_DANMAKU_TOKEN')) 'Empty optional danmaku keys must be removed.'
 [IO.File]::WriteAllLines($configFile, $configRows)
 $config = Get-PackageClientConfig $configFile
 Assert-True ($config.Count -eq 3 -and $config.DASHU_DANMAKU_TOKEN -ceq 'dm#test') 'Wrong client config.'
-[IO.File]::WriteAllText($aotFixture, ($config.Values -ne 'dm#test' -join ';'))
-Assert-Throws { Assert-PackageClientConfig $config $aotFixture } 'DASHU_DANMAKU_TOKEN'
-[IO.File]::AppendAllText($aotFixture, 'dm#test')
+[IO.File]::WriteAllText($aotFixture, $configRows[0].Split('=')[1])
 Assert-PackageClientConfig $config $aotFixture
 
 $backupKeys = @('DASHU_DANMAKU_SECONDARY_URL','DASHU_DANMAKU_BACKUP_TWO_URL',
@@ -283,10 +288,9 @@ $config = Get-PackageClientConfig $configFile
 Assert-True ($config.Count -eq 7) 'Expected all four configured backup addresses.'
 for ($i = 0; $i -lt $backupKeys.Count; $i++) {
     Assert-True ($config[$backupKeys[$i]] -ceq ('https://backup.example.invalid/slot-' + $i + '/')) 'Wrong backup build value.'
-    [IO.File]::WriteAllText($aotFixture, ($config.Values -cne $config[$backupKeys[$i]] -join ';'))
-    Assert-Throws { Assert-PackageClientConfig $config $aotFixture } $backupKeys[$i]
 }
-[IO.File]::WriteAllText($aotFixture, ($config.Values -join ';'))
+# 备用弹幕地址是运行时可选配置，不参与 AOT 编译校验。
+[IO.File]::WriteAllText($aotFixture, $configRows[0].Split('=')[1])
 Assert-PackageClientConfig $config $aotFixture
 [IO.File]::WriteAllLines($configFile, $configRows + @('DASHU_DANMAKU_BACKUP_THREE_URL=""', $backupRows[3]))
 $config = Get-PackageClientConfig $configFile
