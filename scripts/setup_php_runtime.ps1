@@ -12,14 +12,32 @@ $stage = Join-Path $tempBase ('dashu-php-setup-' + [Guid]::NewGuid().ToString('N
 try {
     if (-not $ArchivePath) {
         $ArchivePath = Join-Path $stage $archiveName
-        Invoke-WebRequest -UseBasicParsing -Uri ("https://windows.php.net/downloads/releases/" + $archiveName) -OutFile $ArchivePath -TimeoutSec 180
+        $archiveUrls = @(
+            ("https://windows.php.net/downloads/releases/" + $archiveName),
+            ("https://windows.php.net/downloads/releases/archives/" + $archiveName)
+        )
+        $downloaded = $false
+        foreach ($archiveUrl in $archiveUrls) {
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri $archiveUrl -OutFile $ArchivePath -TimeoutSec 300
+                $downloaded = $true
+                break
+            } catch {
+                if (Test-Path -LiteralPath $ArchivePath) { Remove-Item -LiteralPath $ArchivePath -Force }
+                if ($archiveUrl -eq $archiveUrls[-1]) { throw }
+                Write-Warning "PHP archive download failed from $archiveUrl; trying archives."
+            }
+        }
+        if (-not $downloaded) { throw 'PHP archive download failed from all configured URLs.' }
     }
     if ((Get-FileHash -LiteralPath $ArchivePath).Hash.ToLowerInvariant() -ne $archiveHash) { throw 'PHP archive SHA256 mismatch' }
     if (-not $CertificatePath) {
         $CertificatePath = Join-Path $stage 'cacert.pem'
         Invoke-WebRequest -UseBasicParsing -Uri 'https://curl.se/ca/cacert.pem' -OutFile $CertificatePath -TimeoutSec 60
         $published = (Invoke-WebRequest -UseBasicParsing -Uri 'https://curl.se/ca/cacert.pem.sha256' -TimeoutSec 30).Content
-        $certificateHash = ([string]$published).Split(' ')[0].Trim()
+        $hashMatch = [regex]::Match([string]$published, '(?i)[0-9a-f]{64}')
+        if (-not $hashMatch.Success) { throw 'CA bundle SHA256 manifest is invalid.' }
+        $certificateHash = $hashMatch.Value.ToLowerInvariant()
         if ((Get-FileHash -LiteralPath $CertificatePath).Hash.ToLowerInvariant() -ne $certificateHash) { throw 'CA bundle SHA256 mismatch' }
     }
     $pem = [IO.File]::ReadAllText($CertificatePath)

@@ -77,7 +77,7 @@ flutter build windows --release --dart-define=DASHU_TV_MODE=true
 
 产物体名：`dashu-tv-windows-x64-v<版本>-portable.zip` / `-setup.exe`，主程序 `dashu_tv.exe`。
 
-直播脚本服务与 PHP / Node / Python / JRE 运行时的准备步骤沿用上游文档：`companion/`、`scripts/setup_php_runtime.ps1`、`scripts/create_minimal_jre.ps1`。本源码包已带 `companion/noderuntime`、`companion/phpruntime`、`companion/pyruntime` 与 `runtime/jre`，可直接出完整包。
+直播脚本服务与 PHP / Node / Python / JRE 运行时的准备步骤沿用上游文档：`companion/`、`scripts/setup_php_runtime.ps1`、`scripts/create_minimal_jre.ps1`。`companion/noderuntime` 与 `runtime/jre` 可随仓库保留；`companion/phpruntime`、`companion/pyruntime` 等大体积本地构建产物由 `.gitignore` 排除，需要在构建机准备。Python 版本、依赖哈希和 `pywasm` 安装口径见 `companion/python-runtime-dependencies.json`。
 
 ## 与上游的关系
 
