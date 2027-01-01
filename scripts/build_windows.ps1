@@ -448,6 +448,8 @@ if (-not $SkipInstaller) {
     Write-Host "[5/5] Checking Inno Setup compiler (ISCC.exe)..." -ForegroundColor Yellow
     $IsccCandidates = @(
         "ISCC.exe",
+        "D:\dev\InnoSetup\ISCC.exe",
+        "D:\dev\Inno Setup 6\ISCC.exe",
         "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe",
         "${env:ProgramFiles}/Inno Setup 6/ISCC.exe",
         "${env:LOCALAPPDATA}/Programs/Inno Setup 6/ISCC.exe"
