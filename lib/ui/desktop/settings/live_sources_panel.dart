@@ -442,6 +442,9 @@ class _LiveSourcesPanelState extends State<LiveSourcesPanel> {
           ),
         ),
         SizedBox(height: context.isGlass ? 15 : 24),
+        // 第十五批：新增源的入口提到「当前直播源」之前，名字改为「添加直播源」。
+        _buildInput(context),
+        SizedBox(height: context.isGlass ? 15 : 24),
         _SourceGroup(
           title: '当前直播源',
           children: [
@@ -507,8 +510,6 @@ class _LiveSourcesPanelState extends State<LiveSourcesPanel> {
           ),
           SizedBox(height: context.isGlass ? 15 : 24),
         ],
-        _buildInput(context),
-        SizedBox(height: context.isGlass ? 15 : 24),
         _SourceGroup(
           title: '$_manualChannelsTitle（${manualChannels.length}）',
           searchTitle: _manualChannelsTitle,
@@ -636,7 +637,7 @@ class _LiveSourcesPanelState extends State<LiveSourcesPanel> {
     );
 
     return _SourceGroup(
-      title: '设置直播源',
+      title: '添加直播源',
       searchDescription: sourceDescription,
       children: [
         Padding(

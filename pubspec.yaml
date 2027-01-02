@@ -1,7 +1,7 @@
 name: dashu_tv
 description: "大叔TV - 面向电视大屏的影视聚合播放器（Flutter + JVM 解析层）"
 publish_to: "none"
-version: 0.2.5+16
+version: 0.2.9+20
 environment:
   sdk: ">=3.12.0 <4.0.0"
   flutter: ">=3.44.0"

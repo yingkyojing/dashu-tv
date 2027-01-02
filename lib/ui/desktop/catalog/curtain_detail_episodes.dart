@@ -281,8 +281,17 @@ class _DetailEpisodesState extends State<_DetailEpisodes> {
       ? null
       : widget.movie?.episodeSeries ?? _series;
 
+  /// 第十七批：电影详情页的选集不再退回纯文字 chip，和剧集页统一成缩略图
+  /// 卡片（`_DetailEpisodeRail`）。有剧集剧照/TMDB 季信息时直接走卡片；只有
+  /// 海报也能用海报当缩略图；连一张图都拿不到时才保留文字 chip。
   bool get _showRail {
-    if (!_enhanced || _episodes.isEmpty) return false;
+    if (_episodes.isEmpty) return false;
+    if (widget.movie?.kind == '电影') {
+      return _enhanced ||
+          widget.poster.provider != null ||
+          widget.poster.urls.isNotEmpty;
+    }
+    if (!_enhanced) return false;
     if (_native != null &&
         (_episodes.length > 1 ||
             _episodicType.hasMatch(
@@ -290,7 +299,6 @@ class _DetailEpisodesState extends State<_DetailEpisodes> {
             ))) {
       return true;
     }
-    if (widget.movie?.kind == '电影') return false;
     return _activeSeries != null ||
         widget.movie?.kind == '剧集' ||
         _episodes.length > 1 ||

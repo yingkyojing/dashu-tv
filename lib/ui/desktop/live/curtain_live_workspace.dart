@@ -43,11 +43,10 @@ extension on _LiveChannelsDialogState {
             ? width <= 720 || bounds.maxHeight < 330
             : width < 760 || bounds.maxHeight < 240;
         final gutter = width <= 575 ? 12.0 : width <= 979 ? 18.0 : width * .028;
-        final gap = width <= 1180 ? 18.0 : 26.0;
+        // 第十五批：按 Marco Movie 的直播排版重排——顶部命令栏 + 左「剧场」+ 右「频道导航」。
+        // 页面统一由外面这层给左右留白，剧场/导航各自不再重复缩进。
         final detail = Padding(
-          padding: glass
-              ? EdgeInsets.fromLTRB(stacked ? gutter : gap, 20, gutter, 38)
-              : const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: EdgeInsets.only(top: glass ? 8 : 6, bottom: glass ? 34 : 20),
           child: Focus(
             key: _detailsAnchor,
             focusNode: _detailsFocus,
@@ -58,8 +57,6 @@ extension on _LiveChannelsDialogState {
                 _LiveWorkspaceHeader(
                   channel: channel,
                   number: numbers[channel],
-                  onManage: widget.onManage,
-                  overflow: stacked ? null : overflow,
                 ),
                 SizedBox(height: glass ? 14 : 12),
                 _LiveEpgPanel(
@@ -127,11 +124,34 @@ extension on _LiveChannelsDialogState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (stacked)
-                        Row(children: [Expanded(child: _sourcePicker()), const SizedBox(width: 8), overflow])
-                      else
-                        _sourcePicker(),
-                      SizedBox(height: glass ? 12 : 8),
+                      // 直播源选择器已经搬到顶部命令栏，这里只保留导航标题与搜索。
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '频道选择',
+                              style: TextStyle(
+                                color: p.t1,
+                                fontSize: AppType.label,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${filtered.length} / ${_channels.length}',
+                            style: TextStyle(
+                              color: p.t3,
+                              fontSize: AppType.caption,
+                              fontFeatures: AppType.numbers,
+                            ),
+                          ),
+                          if (stacked) ...[
+                            const SizedBox(width: 4),
+                            overflow,
+                          ],
+                        ],
+                      ),
+                      SizedBox(height: glass ? 10 : 8),
                       _channelSearch(p),
                       if (LocalLiveServices.isSupported && widget.repository != null)
                         Align(
@@ -162,49 +182,156 @@ extension on _LiveChannelsDialogState {
             ),
           ),
         );
+        // 右侧频道导航宽度按 Marco Movie 的 380–430 收窄，避免在窄窗口下把右边缘顶出留白。
+        final navigatorWidth = (width * .30).clamp(320.0, 430.0);
+        final commandBar = _liveCommandBar(p);
         if (stacked) {
           return SingleChildScrollView(
             key: const ValueKey('live-workspace-stacked'),
             primary: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (glass)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 0),
-                    child: SizedBox(height: _messages.isEmpty ? 285 : 345, child: browser),
-                  )
-                else
-                  SizedBox(height: (bounds.maxHeight * .55).clamp(260.0, 390.0), child: browser),
-                detail,
-              ],
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(gutter, glass ? 16 : 12, gutter, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  commandBar,
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: _messages.isEmpty ? 330 : 370,
+                    child: browser,
+                  ),
+                  detail,
+                ],
+              ),
             ),
           );
         }
-        final sidebarWidth = glass
-            ? (width <= 979 ? 245.0 : (width * .26).clamp(286.0, 420.0))
-            : _layout == LiveChannelsLayout.columns && width >= 1100 ? 400.0 : 300.0;
-        return Row(
+        return Padding(
           key: const ValueKey('live-workspace-wide'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (glass)
-              Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 20, 0, 24),
-                child: SizedBox(width: sidebarWidth, child: browser),
-              )
-            else
-              SizedBox(width: sidebarWidth, child: browser),
-            Expanded(
-              child: SingleChildScrollView(
-                key: const ValueKey('live-workspace-detail-scroll'),
-                primary: false,
-                child: detail,
+          padding: EdgeInsets.fromLTRB(gutter, glass ? 16 : 12, gutter, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              commandBar,
+              const SizedBox(height: 14),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        key: const ValueKey('live-workspace-detail-scroll'),
+                        primary: false,
+                        child: detail,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    SizedBox(width: navigatorWidth, child: browser),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
+    );
+  }
+
+  /// 顶部命令栏（Marco Movie 排版的第一层）：直播源选择 + 频道数 + 导入 / 刷新 / 更多 / 管理。
+  Widget _liveCommandBar(AppPalette p) {
+    final glass = context.isGlass;
+    final canEdit = !_busy && widget.repository != null;
+    final actions = <Widget>[
+      CurtainButton(
+        key: const ValueKey('live-command-import'),
+        label: '导入直播源',
+        icon: Icons.playlist_add_rounded,
+        size: CurtainButtonSize.small,
+        variant: CurtainButtonVariant.secondary,
+        onPressed: canEdit ? _import : null,
+      ),
+      _LiveIconButton(
+        key: const ValueKey('live-command-refresh'),
+        tooltip: _selectedSource?.canRefresh == false ? '此来源没有独立刷新地址' : '刷新直播源',
+        icon: Icons.refresh_rounded,
+        onPressed: _canRefresh && !_busy
+            ? () => unawaited(_reload(refresh: true))
+            : null,
+      ),
+      _workspaceOverflow(p),
+      if (widget.onManage != null)
+        CurtainButton(
+          key: const ValueKey('live-command-manage'),
+          label: '管理直播源',
+          icon: Icons.tune_rounded,
+          size: CurtainButtonSize.small,
+          variant: CurtainButtonVariant.secondary,
+          onPressed: widget.onManage,
+        ),
+    ];
+    final actionWrap = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: actions,
+    );
+    return DecoratedBox(
+      key: const ValueKey('live-workspace-command-bar'),
+      decoration: glass
+          ? GlassTokens.decoration(context, radius: 22)
+          : BoxDecoration(
+              color: p.s1,
+              border: Border.all(color: p.line),
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, glass ? 11 : 10, 14, glass ? 11 : 10),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth < 700) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sourcePicker(),
+                  const SizedBox(height: 8),
+                  actionWrap,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Icon(Icons.live_tv_rounded, size: 18, color: p.ink),
+                const SizedBox(width: 8),
+                Text(
+                  '直播',
+                  style: TextStyle(
+                    color: p.t1,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.2,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(width: 1, height: 20, color: p.line),
+                const SizedBox(width: 12),
+                Expanded(child: _sourcePicker()),
+                const SizedBox(width: 10),
+                Text(
+                  '${_channels.length} 个频道',
+                  style: TextStyle(
+                    color: p.t3,
+                    fontSize: AppType.caption,
+                    fontFeatures: AppType.numbers,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                actionWrap,
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -273,12 +400,12 @@ extension on _LiveChannelsDialogState {
 }
 
 class _LiveWorkspaceHeader extends StatelessWidget {
-  const _LiveWorkspaceHeader({required this.channel, required this.number, required this.onManage, required this.overflow});
+  // 第十六批：剧场顶部只留台名与编号·分组，「更多」菜单与「管理直播源」
+  // 统一收到页面顶部命令栏，屏幕上沿不再挂按钮。
+  const _LiveWorkspaceHeader({required this.channel, required this.number});
 
   final Live? channel;
   final int? number;
-  final VoidCallback? onManage;
-  final Widget? overflow;
 
   @override
   Widget build(BuildContext context) {
@@ -301,15 +428,6 @@ class _LiveWorkspaceHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: p.t3, fontSize: AppType.label, fontFeatures: AppType.numbers),
           );
-    final manage = onManage == null
-        ? null
-        : CurtainButton(
-            key: const ValueKey('live-workspace-manage'),
-            label: '管理直播源',
-            icon: Icons.tune_rounded,
-            variant: CurtainButtonVariant.secondary,
-            onPressed: onManage,
-          );
     return ConstrainedBox(
       key: const ValueKey('live-workspace-header'),
       constraints: const BoxConstraints(minHeight: 36),
@@ -323,8 +441,6 @@ class _LiveWorkspaceHeader extends StatelessWidget {
                     ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [name, metadata])
                     : Row(children: [Flexible(child: name), if (metadata != null) ...[const SizedBox(width: 12), Flexible(child: metadata)]]),
               ),
-              if (overflow != null) ...[const SizedBox(width: 8), overflow!],
-              if (manage != null) ...[const SizedBox(width: 12), manage],
             ],
           );
         },
@@ -411,7 +527,7 @@ class _LivePreview extends StatelessWidget {
             color: glass ? const Color(0xFF050912) : AppOverlay.ink,
             child: LayoutBuilder(builder: (context, bounds) {
               final compact = bounds.maxHeight < 170;
-              return Stack(
+              final surface = Stack(
                 fit: StackFit.expand,
                 children: [
                   if (active) KeyedSubtree(key: surfaceKey, child: preview!),
@@ -527,6 +643,13 @@ class _LivePreview extends StatelessWidget {
                       ),
                     ),
                 ],
+              );
+              // 第十六批：双击画面直接全屏（单击不改变原有按钮行为）。
+              return GestureDetector(
+                key: const ValueKey('live-workspace-double-tap-fullscreen'),
+                behavior: HitTestBehavior.translucent,
+                onDoubleTap: onFullscreen,
+                child: surface,
               );
             }),
           ),

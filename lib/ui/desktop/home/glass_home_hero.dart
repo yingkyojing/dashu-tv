@@ -28,6 +28,73 @@ Widget _heroBottomFade(double height, Widget child) => ShaderMask(
 );
 
 
+/// 第十五批：首页左上角的大叔TV字样（放大字标）。
+/// 只做视觉标识，不参与点击，不影响海报与文案排布。
+class _HeroBrand extends StatelessWidget {
+  const _HeroBrand({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 17.0 : 21.0;
+    return Semantics(
+      label: '大叔TV',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '大叔',
+                  style: TextStyle(
+                    color: AppOverlay.foreground,
+                    fontSize: size,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: size * .06,
+                    shadows: _heroBrandShadows,
+                  ),
+                ),
+                TextSpan(
+                  text: 'TV',
+                  style: TextStyle(
+                    color: const Color(0xFF63B4FF),
+                    fontSize: size * 1.04,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .4,
+                    shadows: _heroBrandShadows,
+                  ),
+                ),
+                if (!compact)
+                  TextSpan(
+                    text: '   好剧 · 好电影 · 好时光',
+                    style: TextStyle(
+                      color: const Color(0xC4E6EFFB),
+                      fontSize: size * .52,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 1.1,
+                      shadows: _heroBrandShadows,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _heroBrandShadows = [
+  Shadow(color: Color(0xB3040A16), blurRadius: 10, offset: Offset(0, 1)),
+  Shadow(color: Color(0x6604102C), blurRadius: 22, offset: Offset(0, 2)),
+];
+
 class _GlassHero extends StatelessWidget {
   const _GlassHero({
     required this.width, required this.extent, required this.gutter, required this.bottom,
@@ -72,6 +139,12 @@ class _GlassHero extends StatelessWidget {
               (extent * .3).clamp(90.0, 260.0),
               artwork,
             ),
+          ),
+          // 首页左上角的品牌字标（第十五批）。
+          Positioned(
+            left: gutter,
+            top: desktopTitleBarHeightOf(context) + 4,
+            child: _HeroBrand(compact: stacked),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(gutter, desktopTitleBarHeightOf(context) + 8, gutter,

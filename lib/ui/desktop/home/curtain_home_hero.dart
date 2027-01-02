@@ -352,6 +352,12 @@ class _HeroBillboardState extends State<_HeroBillboard>
                   ),
                   if (posterTagsFor(widget.items)(item) case final tags?)
                     Positioned(top: top, right: widget.gutter, child: tags),
+                  // 首页左上角的品牌字标（第十五批）。
+                  Positioned(
+                    left: widget.gutter,
+                    top: top,
+                    child: _HeroBrand(compact: stacked),
+                  ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       widget.gutter,

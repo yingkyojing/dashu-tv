@@ -15,14 +15,14 @@ class _DetailContent extends StatelessWidget {
   const _DetailContent({required this.child});
   final Widget child;
 
+  /// 第十七批：窗口最大化后详情不再收进居中的 1120 列。整块内容贴着外层
+  /// insets 留出的左边界排满可用宽度，简介、选集、相似推荐同一左基线，
+  /// 选集一行能多排几集。窄窗口本来就是满宽，行为不变。
   @override
   Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
+    alignment: Alignment.topLeft,
     heightFactor: 1,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: context.isGlass ? double.infinity : 1120),
-      child: SizedBox(width: double.infinity, child: child),
-    ),
+    child: SizedBox(width: double.infinity, child: child),
   );
 }
 

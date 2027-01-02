@@ -42,6 +42,10 @@ class AboutPanel extends StatefulWidget {
   static const String licenseName = 'GPL-3.0';
   static const String licenseUrl = 'https://www.gnu.org/licenses/gpl-3.0.html';
 
+  /// 大叔TV 官方站点（GitHub Pages）：下载入口与更新说明。
+  static const String websiteUrl = 'https://yingkyojing.github.io/dashu-tv/';
+  static const String websiteLabel = 'yingkyojing.github.io/dashu-tv';
+
   @override
   State<AboutPanel> createState() => _AboutPanelState();
 }
@@ -117,6 +121,21 @@ class _AboutPanelState extends State<AboutPanel> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<void> _copyWebsite() async {
+    try {
+      await Clipboard.setData(
+        const ClipboardData(text: AboutPanel.websiteUrl),
+      );
+      if (mounted) {
+        showAppMessage('官网地址已复制：${AboutPanel.websiteUrl}');
+      }
+    } catch (_) {
+      if (mounted) {
+        showAppMessage('官网地址复制失败，请重试', type: AppMessageType.error);
+      }
     }
   }
 
@@ -345,6 +364,22 @@ class _AboutPanelState extends State<AboutPanel> {
         SettingsGroup(
           title: '支持与维护',
           children: [
+            AboutLine(
+              key: const ValueKey('about-website'),
+              label: '官网',
+              leadingIcon: Icons.public_rounded,
+              description: '免费下载、版本说明与安装包校验值。',
+              onTap: () => unawaited(_open(AboutPanel.websiteUrl)),
+              onSecondaryTap: () => unawaited(_copyWebsite()),
+              trailing: Text(
+                AboutPanel.websiteLabel,
+                style: TextStyle(
+                  fontSize: AppType.body,
+                  color: palette.textSub,
+                ),
+              ),
+              tooltip: AboutPanel.websiteUrl,
+            ),
             AboutLine(
               key: const ValueKey('about-source-code'),
               label: '软件基于',
